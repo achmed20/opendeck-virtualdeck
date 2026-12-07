@@ -37,7 +37,7 @@ struct Settings {
 }
 impl Default for Settings {
     fn default() -> Self {
-        Self { monitor: 0, fullscreen: true, rows: 3, columns: 5, infobars: 0, infobar_top: false, gap: 8, radius: 10, background: "#000000".into(), opacity: 100, square: false, widget: false, halign: 2, margin: 20, width: 40, autostart: true }
+        Self { monitor: 0, fullscreen: true, rows: 4, columns: 5, infobars: 0, infobar_top: false, gap: 20, radius: 10, background: "#000000".into(), opacity: 50, square: false, widget: true, halign: 2, margin: 20, width: 40, autostart: true }
     }
 }
 
