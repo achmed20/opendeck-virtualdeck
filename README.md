@@ -4,6 +4,12 @@ An [OpenDeck](https://github.com/nekename/OpenDeck) device plugin that shows a v
 window, e.g. on an HDMI touchscreen. It displays the keys configured in OpenDeck and sends taps back, so OpenDeck
 runs the actions. Supports an infobar (e.g. the Info Clock plugin).
 
+- Three modes: fullscreen, borderless click-through **widget** (left/centre/right), normal window
+- Never steals keyboard focus (so macros type into the app you were using)
+- Configurable rows/columns, square keys with automatic spacing, gap, radius, background colour and opacity
+
+<!-- screenshot: add docs/screenshot.png and reference it here -->
+
 ## Install
 **From a release:** download `io.github.achmed20.virtualdeck.sdPlugin.zip` from the Releases page and install it
 in OpenDeck (Plugins tab), or unzip it into `~/.config/opendeck/plugins/`.

@@ -2,7 +2,7 @@
 	"Name": "Virtual Deck",
 	"Description": "Virtual Stream Deck shown in a native window, e.g. on a touchscreen",
 	"Author": "achmed20",
-	"Version": "0.2.0",
+	"Version": "0.1.0",
 	"CodePath": "bin/virtualdeck",
 	"CodePathLin": "bin/virtualdeck",
 	"DeviceNamespace": "vd",

@@ -1,0 +1,7 @@
+"io.github.achmed20.virtualdeck": {
+	"name": "Virtual Deck",
+	"author": "achmed20",
+	"repository": "https://github.com/achmed20/opendeck-virtualdeck",
+	"description": "Virtual Stream Deck for OpenDeck in a native window, e.g. on a touchscreen (Linux)",
+	"flags": { "ai_assisted": true }
+}
