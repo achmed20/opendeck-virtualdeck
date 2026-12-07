@@ -1,0 +1,30 @@
+<!doctype html><title>Virtual Deck Settings</title>
+<style>
+body{font:14px sans-serif;background:#222;color:#eee;margin:16px}
+label{display:flex;justify-content:space-between;align-items:center;margin:10px 0}
+input,select{width:180px;font-size:14px}input[type=checkbox]{width:auto}
+button{font-size:14px;padding:6px 14px;margin:8px 8px 0 0}
+</style>
+<h3>Virtual Deck</h3>
+<label>Monitor <select id=monitor></select></label>
+<label>Fullscreen (no focus, always on top) <input id=fullscreen type=checkbox></label>
+<label>Rows <input id=rows type=number min=1 max=8></label>
+<label>Columns <input id=columns type=number min=1 max=16></label>
+<label>Gap (px) <input id=gap type=number min=0 max=64></label>
+<label>Corner radius (px) <input id=radius type=number min=0 max=64></label>
+<label>Background <input id=background type=color></label>
+<label>Background opacity (%) <input id=opacity type=range min=0 max=100></label>
+<label>Show deck when OpenDeck starts <input id=autostart type=checkbox></label>
+<button id=save>Save</button><button id=show>Show deck</button><button id=hide>Hide deck</button>
+<script>
+const {invoke}=__TAURI__.core,$=id=>document.getElementById(id);
+const nums=["rows","columns","gap","radius","opacity"],bools=["fullscreen","autostart"];
+invoke("monitors").then(m=>{$("monitor").innerHTML=m.map((n,i)=>`<option value=${i}>${n}</option>`).join("");
+  invoke("get_state").then(({settings:s})=>{
+    $("monitor").value=s.monitor;$("background").value=s.background;
+    nums.forEach(k=>$(k).value=s[k]);bools.forEach(k=>$(k).checked=s[k])})});
+$("save").onclick=()=>{const s={monitor:+$("monitor").value,background:$("background").value};
+  nums.forEach(k=>s[k]=+$(k).value);bools.forEach(k=>s[k]=$(k).checked);invoke("save_settings",{s})};
+$("show").onclick=()=>invoke("set_visible",{visible:true});
+$("hide").onclick=()=>invoke("set_visible",{visible:false});
+</script>
