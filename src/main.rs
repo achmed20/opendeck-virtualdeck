@@ -22,6 +22,8 @@ struct Settings {
     fullscreen: bool,
     rows: u8,
     columns: u8,
+    infobars: u8,
+    infobar_top: bool,
     gap: u32,
     radius: u32,
     background: String,
@@ -30,7 +32,7 @@ struct Settings {
 }
 impl Default for Settings {
     fn default() -> Self {
-        Self { monitor: 0, fullscreen: true, rows: 3, columns: 5, gap: 8, radius: 10, background: "#000000".into(), opacity: 100, autostart: true }
+        Self { monitor: 0, fullscreen: true, rows: 3, columns: 5, infobars: 0, infobar_top: false, gap: 8, radius: 10, background: "#000000".into(), opacity: 100, autostart: true }
     }
 }
 
@@ -38,6 +40,7 @@ impl Default for Settings {
 struct Deck {
     settings: Settings,
     images: HashMap<u8, String>,
+    infobar_images: HashMap<u8, String>,
     brightness: u8,
     visible: bool,
 }
@@ -56,7 +59,7 @@ impl Shared {
 }
 
 fn register_msg(s: &Settings) -> Value {
-    json!({"event":"registerDevice","payload":{"id":ID,"name":"Virtual Deck","rows":s.rows,"columns":s.columns,"encoders":0,"type":7}})
+    json!({"event":"registerDevice","payload":{"id":ID,"name":"Virtual Deck","rows":s.rows,"columns":s.columns,"encoders":0,"touchpoints":(if s.infobars>0{2}else{0}),"infobars":s.infobars,"type":7}})
 }
 
 fn push(app: &AppHandle) {
@@ -145,17 +148,26 @@ fn handle(app: &AppHandle, text: &str) {
             ensure_registered(app);
         }
         "setImage" => {
-            let mut d = st.deck.lock().unwrap();
-            match (m["position"].as_u64(), m["image"].as_str()) {
-                (None, _) => d.images.clear(),
-                (Some(p), Some(img)) => {
-                    d.images.insert(p as u8, img.into());
+            let mut g = st.deck.lock().unwrap();
+            let d = &mut *g;
+            match (m["controller"].as_str(), m["position"].as_u64(), m["image"].as_str()) {
+                (_, None, _) => {
+                    d.images.clear();
+                    d.infobar_images.clear();
                 }
-                (Some(p), None) => {
-                    d.images.remove(&(p as u8));
+                (c, Some(p), img) => {
+                    let map = match c {
+                        Some("Keypad") => &mut d.images,
+                        Some("Infobar") => &mut d.infobar_images,
+                        _ => return, // encoders etc. are not shown
+                    };
+                    match img {
+                        Some(i) => map.insert(p as u8, i.into()),
+                        None => map.remove(&(p as u8)),
+                    };
                 }
             }
-            drop(d);
+            drop(g);
             push(app);
         }
         "setBrightness" => {
@@ -187,10 +199,11 @@ fn monitors(app: AppHandle) -> Vec<String> {
 #[tauri::command]
 fn save_settings(app: AppHandle, s: Settings, st: State<Shared>) {
     let mut d = st.deck.lock().unwrap();
-    let resized = (d.settings.rows, d.settings.columns) != (s.rows, s.columns);
+    let resized = (d.settings.rows, d.settings.columns, d.settings.infobars) != (s.rows, s.columns, s.infobars);
     d.settings = s.clone();
     if resized {
         d.images.clear();
+        d.infobar_images.clear();
         st.send(json!({"event":"deregisterDevice","payload":ID}));
         st.send(register_msg(&s));
     }
@@ -231,13 +244,17 @@ fn install_kwin_rule() {
 }
 
 fn main() {
+    // OpenDeck exports these WebKit workarounds to its plugins; with them a transparent window stops repainting
+    // everything except the last-updated tile (the clock), so the grid vanishes.
+    std::env::remove_var("WEBKIT_DISABLE_COMPOSITING_MODE");
+    std::env::remove_var("WEBKIT_DISABLE_DMABUF_RENDERER");
     install_kwin_rule();
     let args: Vec<String> = std::env::args().collect();
     let arg = |n: &str| args.iter().position(|a| a == n).and_then(|i| args.get(i + 1)).cloned().unwrap_or_default();
     let (port, uuid, reg) = (arg("-port"), arg("-pluginUUID"), arg("-registerEvent"));
     let (tx, mut rx) = unbounded_channel::<String>();
     let shared = Shared {
-        deck: Mutex::new(Deck { settings: Settings::default(), images: HashMap::new(), brightness: 100, visible: false }),
+        deck: Mutex::new(Deck { settings: Settings::default(), images: HashMap::new(), infobar_images: HashMap::new(), brightness: 100, visible: false }),
         tx,
         uuid: uuid.clone(),
         registered: AtomicBool::new(false),
