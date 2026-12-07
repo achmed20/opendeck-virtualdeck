@@ -29,10 +29,11 @@ struct Settings {
     background: String,
     opacity: u8, // background opacity in percent
     autostart: bool,
+    square: bool,
 }
 impl Default for Settings {
     fn default() -> Self {
-        Self { monitor: 0, fullscreen: true, rows: 3, columns: 5, infobars: 0, infobar_top: false, gap: 8, radius: 10, background: "#000000".into(), opacity: 100, autostart: true }
+        Self { monitor: 0, fullscreen: true, rows: 3, columns: 5, infobars: 0, infobar_top: false, gap: 8, radius: 10, background: "#000000".into(), opacity: 100, square: false, autostart: true }
     }
 }
 

@@ -12,6 +12,7 @@ button{font-size:14px;padding:6px 14px;margin:8px 8px 0 0}
 <label>Columns <input id=columns type=number min=1 max=16></label>
 <label>Infobar (wide strip, plus 2 touch keys) <input id=infobars type=number min=0 max=1></label>
 <label>Infobar position <select id=infobar_top><option value=0>Below keys</option><option value=1>Above keys</option></select></label>
+<label>Keep key aspect ratio (square, automatic spacing) <input id=square type=checkbox></label>
 <label>Gap (px) <input id=gap type=number min=0 max=64></label>
 <label>Corner radius (px) <input id=radius type=number min=0 max=64></label>
 <label>Background <input id=background type=color></label>
@@ -20,7 +21,7 @@ button{font-size:14px;padding:6px 14px;margin:8px 8px 0 0}
 <button id=save>Save</button><button id=show>Show deck</button><button id=hide>Hide deck</button>
 <script>
 const {invoke}=__TAURI__.core,$=id=>document.getElementById(id);
-const nums=["rows","columns","infobars","gap","radius","opacity"],bools=["fullscreen","autostart"];
+const nums=["rows","columns","infobars","gap","radius","opacity"],bools=["fullscreen","autostart","square"];
 invoke("monitors").then(m=>{$("monitor").innerHTML=m.map((n,i)=>`<option value=${i}>${n}</option>`).join("");
   invoke("get_state").then(({settings:s})=>{
     $("monitor").value=s.monitor;$("infobar_top").value=s.infobar_top?1:0;$("background").value=s.background;
