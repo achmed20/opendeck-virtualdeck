@@ -1,20 +1,30 @@
 # OpenDeck Virtual Deck
 
-OpenDeck device plugin: a virtual Stream Deck in a native window (Tauri), e.g. for an HDMI touchscreen.
-Shows the keys configured in OpenDeck and sends taps back, so OpenDeck runs the actions.
+An [OpenDeck](https://github.com/nekename/OpenDeck) device plugin that shows a virtual Stream Deck in a native
+window, e.g. on an HDMI touchscreen. It displays the keys configured in OpenDeck and sends taps back, so OpenDeck
+runs the actions. Supports an infobar (e.g. the Info Clock plugin).
 
-## Build / install
-    cargo build --release          # needs Rust + webkit2gtk-4.1
-    cp target/release/virtualdeck org.local.virtualdeck.sdPlugin/bin/
-    cp -r org.local.virtualdeck.sdPlugin ~/.config/opendeck/plugins/   # copy, not symlink: OpenDeck refuses icons behind symlinks
-Restart OpenDeck, select "Virtual Deck" in the device dropdown.
+## Install
+**From a release:** download `io.github.achmed20.virtualdeck.sdPlugin.zip` from the Releases page and install it
+in OpenDeck (Plugins tab), or unzip it into `~/.config/opendeck/plugins/`.
+
+**From source:** needs Rust and the `webkit2gtk-4.1` + `gtk3` development packages.
+
+    ./install.sh        # builds and copies the plugin to ~/.config/opendeck/plugins
+    ./uninstall.sh
+
+Restart OpenDeck, then select **Virtual Deck** in the device dropdown.
 
 ## Settings
-OpenDeck -> Plugins -> Virtual Deck -> Plugin settings: monitor, fullscreen, rows/columns, gap, radius,
-background, show on start, Show/Hide deck. Stored in OpenDeck's global plugin settings.
+OpenDeck -> Plugins -> Virtual Deck -> Plugin settings. Mode (fullscreen / widget / window), monitor, rows and
+columns, infobar, widget alignment / margin / width, square keys, gap, corner radius, background and opacity.
+Settings are stored in OpenDeck's global plugin settings.
 
-## Focus (KDE)
-The fullscreen deck must not steal keyboard focus (macros would type into it). KDE Wayland ignores the GTK
-focus hint, so the plugin installs a KWin rule (exact title `VirtualDeck`: no focus, keep above, skip taskbar).
-Other desktops: not handled yet (GNOME needs its own solution). Windowed mode is a normal window.
-Hide the fullscreen deck via the settings window.
+## Known limits
+- Developed and tested on KDE Plasma (Wayland) only. Fullscreen/widget modes must not steal keyboard focus (macros
+  would type into the deck); KDE Wayland ignores the GTK hint, so on start the plugin installs a KWin rule
+  (title `VirtualDeck`: no focus, keep above, skip taskbar). GNOME and others: not handled yet.
+- Widget click-through uses a GTK input region; behaviour on other compositors is untested.
+- Encoders and touch strips are not supported.
+
+License: GPL-3.0-or-later.

@@ -30,10 +30,14 @@ struct Settings {
     opacity: u8, // background opacity in percent
     autostart: bool,
     square: bool,
+    widget: bool,    // borderless deck box on a transparent fullscreen window
+    halign: u8,      // 0 left, 1 centre, 2 right
+    margin: u32,
+    width: u32,      // widget width, % of monitor width
 }
 impl Default for Settings {
     fn default() -> Self {
-        Self { monitor: 0, fullscreen: true, rows: 3, columns: 5, infobars: 0, infobar_top: false, gap: 8, radius: 10, background: "#000000".into(), opacity: 100, square: false, autostart: true }
+        Self { monitor: 0, fullscreen: true, rows: 3, columns: 5, infobars: 0, infobar_top: false, gap: 8, radius: 10, background: "#000000".into(), opacity: 100, square: false, widget: false, halign: 2, margin: 20, width: 40, autostart: true }
     }
 }
 
@@ -180,6 +184,25 @@ fn handle(app: &AppHandle, text: &str) {
     }
 }
 
+// Widget mode: only the deck rectangle takes input; the rest of the transparent window is click-through.
+#[tauri::command]
+fn set_input_rect(app: AppHandle, x: i32, y: i32, w: i32, h: i32) {
+    let a = app.clone();
+    let _ = a.run_on_main_thread(move || {
+        use gtk::prelude::*;
+        for (l, win) in app.webview_windows() {
+            if !l.starts_with("deck") {
+                continue;
+            }
+            if let Some(gdk) = win.gtk_window().ok().and_then(|g| g.window()) {
+                let r = if w <= 0 { None } else { Some(gtk::cairo::Region::create_rectangle(&gtk::cairo::RectangleInt::new(x, y, w, h))) };
+                gdk.input_shape_combine_region(r.as_ref().unwrap_or(&gtk::cairo::Region::create()), 0, 0);
+                if r.is_none() { gdk.input_shape_combine_region(&gtk::cairo::Region::create_rectangle(&gtk::cairo::RectangleInt::new(0, 0, 100000, 100000)), 0, 0); }
+            }
+        }
+    });
+}
+
 #[tauri::command]
 fn get_state(st: State<Shared>) -> Deck {
     st.deck.lock().unwrap().clone()
@@ -263,7 +286,7 @@ fn main() {
     };
     tauri::Builder::default()
         .manage(shared)
-        .invoke_handler(tauri::generate_handler![get_state, key, monitors, save_settings, set_visible])
+        .invoke_handler(tauri::generate_handler![set_input_rect, get_state, key, monitors, save_settings, set_visible])
         .setup(move |app| {
             let h = app.handle().clone();
             tauri::async_runtime::spawn(async move {

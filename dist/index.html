@@ -17,6 +17,19 @@ const {invoke}=__TAURI__.core,{listen}=__TAURI__.event,g=document.getElementById
 let keys=[],bars=[],dim="",cur;
 // square mode: cells keep 1:1, spacing is distributed automatically
 function layout(){if(!cur)return;const s=cur.settings,sq=s.square;
+  document.body.style.background=s.widget?"transparent":"";
+  if(s.widget){
+    const n=s.infobars?1:0,R=s.rows+n,m=s.gap,W=Math.min(innerWidth-2*s.margin,innerWidth*s.width/100),
+      c=Math.floor(Math.min((W-(s.columns+1)*m)/s.columns,(innerHeight-2*s.margin-(R+1)*m)/R,n?(W-4*m)/(2+248/58):1e9)),
+      Wd=s.columns*c+(s.columns+1)*m,Hd=R*c+(R+1)*m,
+      x=[s.margin,(innerWidth-Wd)/2,innerWidth-Wd-s.margin][s.halign],y=s.margin,Hf=innerHeight-2*s.margin;
+    Object.assign(w.style,{position:"fixed",left:x+"px",top:y+"px",width:Wd+"px",height:Hf+"px",justifyContent:"center",padding:m+"px",gap:m+"px",background:"var(--bg)",borderRadius:s.radius+"px"});
+    g.style.flex="none";g.style.gap=m+"px";g.style.justifyContent="";
+    g.style.gridTemplate=`repeat(${s.rows},${c}px)/repeat(${s.columns},${c}px)`;b.style.height=c+"px";b.style.gap=m+"px";
+    invoke("set_input_rect",{x:Math.round(x),y:Math.round(y),w:Math.round(Wd),h:Math.round(Hf)});return}
+  if(bars[0])Object.assign(bars[0].style,{flex:"",aspectRatio:"",height:"",alignSelf:"",minWidth:"",maxWidth:""});b.style.width="";
+  Object.assign(w.style,{justifyContent:"",position:"",left:"",top:"",width:"",height:"",background:"",borderRadius:""});
+  invoke("set_input_rect",{x:0,y:0,w:0,h:0});
   g.style.flex=sq?"none":"";g.style.justifyContent=w.style.justifyContent="";
   if(!sq){g.style.gap=w.style.gap=w.style.padding="";g.style.gridTemplate=`repeat(${s.rows},1fr)/repeat(${s.columns},1fr)`;b.style.height=b.style.gap="";return}
   const n=s.infobars?1:0,R=s.rows+n,m=s.gap,

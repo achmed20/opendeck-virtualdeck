@@ -1,4 +1,4 @@
 target/
 Cargo.lock.bak
-org.local.virtualdeck.sdPlugin/bin/
+io.github.achmed20.virtualdeck.sdPlugin/bin/
 gen/
