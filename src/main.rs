@@ -31,13 +31,13 @@ struct Settings {
     autostart: bool,
     square: bool,
     widget: bool,    // borderless deck box on a transparent fullscreen window
-    halign: u8,      // 0 left, 1 centre, 2 right
+    align: String,   // top, top-right, right, bottom-right, bottom, bottom-left, left, top-left, center
     margin: u32,
     width: u32,      // widget width, % of monitor width
 }
 impl Default for Settings {
     fn default() -> Self {
-        Self { monitor: 0, fullscreen: true, rows: 4, columns: 5, infobars: 0, infobar_top: false, gap: 20, radius: 10, background: "#000000".into(), opacity: 50, square: false, widget: true, halign: 2, margin: 20, width: 40, autostart: true }
+        Self { monitor: 0, fullscreen: true, rows: 4, columns: 5, infobars: 0, infobar_top: false, gap: 20, radius: 10, background: "#241f31".into(), opacity: 50, square: false, widget: true, align: "right".into(), margin: 20, width: 40, autostart: true }
     }
 }
 
@@ -100,7 +100,14 @@ fn sync_window(app: &AppHandle) {
         else {
             return;
         };
-        if s.fullscreen {
+        let x11 = std::env::var("GDK_BACKEND").is_ok_and(|v| v == "x11");
+        if s.fullscreen && s.widget && x11 {
+            // a fullscreen window is opaque/unredirected on GNOME; an undecorated monitor-sized one keeps its alpha
+            if let Some(m) = app.available_monitors().ok().and_then(|v| v.into_iter().nth(s.monitor)) {
+                let _ = w.set_position(*m.position());
+                let _ = w.set_size(*m.size());
+            }
+        } else if s.fullscreen {
             use gtk::prelude::*;
             if let Ok(gw) = w.gtk_window() {
                 if let Some(scr) = GtkWindowExt::screen(&gw) {
@@ -272,6 +279,10 @@ fn main() {
     // everything except the last-updated tile (the clock), so the grid vanishes.
     std::env::remove_var("WEBKIT_DISABLE_COMPOSITING_MODE");
     std::env::remove_var("WEBKIT_DISABLE_DMABUF_RENDERER");
+    // GNOME/Wayland has no always-on-top, window positioning or reliable click-through for clients: run on XWayland.
+    if std::env::var("XDG_CURRENT_DESKTOP").is_ok_and(|d| d.contains("GNOME")) && std::env::var_os("GDK_BACKEND").is_none() {
+        std::env::set_var("GDK_BACKEND", "x11");
+    }
     install_kwin_rule();
     let args: Vec<String> = std::env::args().collect();
     let arg = |n: &str| args.iter().position(|a| a == n).and_then(|i| args.get(i + 1)).cloned().unwrap_or_default();
@@ -304,8 +315,14 @@ fn main() {
                 });
                 let h2 = h.clone();
                 tauri::async_runtime::spawn(async move {
-                    std::thread::sleep(std::time::Duration::from_secs(3)); // ponytail: blocks one runtime thread once
+                    tokio::time::sleep(std::time::Duration::from_secs(3)).await;
                     ensure_registered(&h2);
+                    // OpenDeck's UI may not be listening yet on a slow start (GNOME) and misses the first register.
+                    // ponytail: fixed delay, raise it if the device still doesn't show.
+                    tokio::time::sleep(std::time::Duration::from_secs(5)).await;
+                    let st = h2.state::<Shared>();
+                    let s = st.deck.lock().unwrap().settings.clone();
+                    st.send(register_msg(&s));
                 });
                 while let Some(Ok(m)) = r.next().await {
                     match m {

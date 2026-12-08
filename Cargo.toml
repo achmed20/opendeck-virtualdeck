@@ -12,7 +12,7 @@ tauri = "=2.13.0" # 2.11.x does not compile here
 gtk = "0.19"      # must match tauri's gtk
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-tokio = { version = "1", features = ["sync"] }
+tokio = { version = "1", features = ["sync", "time"] }
 tokio-tungstenite = "0.26"
 futures-util = "0.3"
 

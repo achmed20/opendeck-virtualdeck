@@ -30,6 +30,8 @@ Settings are stored in OpenDeck's global plugin settings.
 - Developed and tested on KDE Plasma (Wayland) only. Fullscreen/widget modes must not steal keyboard focus (macros
   would type into the deck); KDE Wayland ignores the GTK hint, so on start the plugin installs a KWin rule
   (title `VirtualDeck`: no focus, keep above, skip taskbar). GNOME and others: not handled yet.
+- GNOME: the Blur my Shell extension can crash gnome-shell (mutter) with the deck window; disable it or exclude
+  the `VirtualDeck` window.
 - Widget click-through uses a GTK input region; behaviour on other compositors is untested.
 - Encoders and touch strips are not supported.
 
